@@ -12,6 +12,21 @@ from pydantic import BaseModel
 
 from pydantic_ai import Agent, RunContext
 
+from typing import Union
+from openai import AsyncOpenAI
+from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.openai import OpenAIProvider
+from dotenv import load_dotenv
+import os
+print(load_dotenv(".env"))
+
+MODEL_NAME = os.getenv("DASHSCOPE_DEPLOYMENT_NAME")
+BASE_URL = os.getenv("DASHSCOPE_BASE_URL")
+API_KEY = os.getenv("DASHSCOPE_API_KEY")
+
+client = AsyncOpenAI(max_retries=3, base_url=BASE_URL, api_key=API_KEY)
+my_provider = OpenAIProvider(openai_client=client)
+model = OpenAIChatModel(MODEL_NAME, provider=my_provider) # type: ignore
 
 @dataclass
 class DatabaseConn:
@@ -49,11 +64,11 @@ class SupportOutput(BaseModel):
     risk: int
     """Risk level of query"""
 
-
 support_agent = Agent(
-    'openai:gpt-5.2',
+    model,
     deps_type=SupportDependencies,
-    output_type=SupportOutput,
+    output_type=Union[SupportOutput, str],
+    model_settings={"extra_body": {"enable_thinking": False}},
     instructions=(
         'You are a support agent in our bank, give the '
         'customer support and judge the risk level of their query. '

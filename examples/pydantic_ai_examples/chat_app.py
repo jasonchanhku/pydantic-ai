@@ -40,7 +40,22 @@ from pydantic_ai import (
 logfire.configure(send_to_logfire='if-token-present')
 logfire.instrument_pydantic_ai()
 
-agent = Agent('openai:gpt-5.2')
+from openai import AsyncOpenAI
+from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.openai import OpenAIProvider
+from dotenv import load_dotenv
+import os
+print(load_dotenv(".env"))
+
+MODEL_NAME = os.getenv("DASHSCOPE_DEPLOYMENT_NAME")
+BASE_URL = os.getenv("DASHSCOPE_BASE_URL")
+API_KEY = os.getenv("DASHSCOPE_API_KEY")
+
+client = AsyncOpenAI(max_retries=3, base_url=BASE_URL, api_key=API_KEY)
+my_provider = OpenAIProvider(openai_client=client)
+model = OpenAIChatModel(MODEL_NAME, provider=my_provider) # type: ignore
+agent = Agent(model, model_settings={"extra_body": {"enable_thinking": False}})
+
 THIS_DIR = Path(__file__).parent
 
 
@@ -223,5 +238,5 @@ if __name__ == '__main__':
     import uvicorn
 
     uvicorn.run(
-        'pydantic_ai_examples.chat_app:app', reload=True, reload_dirs=[str(THIS_DIR)]
+        'examples.pydantic_ai_examples.chat_app:app', reload=True, reload_dirs=[str(THIS_DIR)]
     )

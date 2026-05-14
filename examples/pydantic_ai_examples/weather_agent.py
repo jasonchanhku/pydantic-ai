@@ -8,7 +8,6 @@ Run with:
 
     uv run -m pydantic_ai_examples.weather_agent
 """
-
 from __future__ import annotations as _annotations
 
 import asyncio
@@ -25,20 +24,44 @@ from pydantic_ai import Agent, RunContext
 logfire.configure(send_to_logfire='if-token-present')
 logfire.instrument_pydantic_ai()
 
+from openai import AsyncOpenAI
+from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.openai import OpenAIProvider
+from dotenv import load_dotenv
+import os
+print(load_dotenv(".env"))
+
+MODEL_NAME = os.getenv("DASHSCOPE_DEPLOYMENT_NAME")
+BASE_URL = os.getenv("DASHSCOPE_BASE_URL")
+API_KEY = os.getenv("DASHSCOPE_API_KEY")
+
+client = AsyncOpenAI(max_retries=3, base_url=BASE_URL, api_key=API_KEY)
+my_provider = OpenAIProvider(openai_client=client)
+model = OpenAIChatModel(MODEL_NAME, provider=my_provider) # type: ignore
+agent = Agent(model)
+
 
 @dataclass
 class Deps:
     client: AsyncClient
 
-
 weather_agent = Agent(
-    'openai:gpt-5-mini',
+    model,
     # 'Be concise, reply with one sentence.' is enough for some models (like openai) to use
     # the below tools appropriately, but others like anthropic and gemini require a bit more direction.
     instructions='Be concise, reply with one sentence.',
     deps_type=Deps,
     retries=2,
 )
+
+# weather_agent = Agent(
+#     'openai:gpt-5-mini',
+#     # 'Be concise, reply with one sentence.' is enough for some models (like openai) to use
+#     # the below tools appropriately, but others like anthropic and gemini require a bit more direction.
+#     instructions='Be concise, reply with one sentence.',
+#     deps_type=Deps,
+#     retries=2,
+# )
 
 
 class LatLng(BaseModel):
@@ -102,4 +125,5 @@ async def main():
 
 
 if __name__ == '__main__':
+    print("AsDASDSAD")
     asyncio.run(main())

@@ -20,6 +20,22 @@ from pydantic_ai import (
     UsageLimits,
 )
 
+from typing import Union
+from openai import AsyncOpenAI
+from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.openai import OpenAIProvider
+from dotenv import load_dotenv
+import os
+print(load_dotenv(".env"))
+
+MODEL_NAME = os.getenv("DASHSCOPE_DEPLOYMENT_NAME")
+BASE_URL = os.getenv("DASHSCOPE_BASE_URL")
+API_KEY = os.getenv("DASHSCOPE_API_KEY")
+
+client = AsyncOpenAI(max_retries=3, base_url=BASE_URL, api_key=API_KEY)
+my_provider = OpenAIProvider(openai_client=client)
+model = OpenAIChatModel(MODEL_NAME, provider=my_provider) # type: ignore
+
 # 'if-token-present' means nothing will be sent (and the example will work) if you don't have logfire configured
 logfire.configure(send_to_logfire='if-token-present')
 logfire.instrument_pydantic_ai()
@@ -49,25 +65,26 @@ class Deps:
 
 # This agent is responsible for controlling the flow of the conversation.
 search_agent = Agent[Deps, FlightDetails | NoFlightFound](
-    'openai:gpt-5.2',
-    output_type=FlightDetails | NoFlightFound,  # type: ignore
+    model,
+    model_settings={"extra_body": {"enable_thinking": False}},
+    output_type=Union[FlightDetails | NoFlightFound,str],  # type: ignore
     retries=4,
     system_prompt=(
         'Your job is to find the cheapest flight for the user on the given date. '
     ),
 )
 
-
 # This agent is responsible for extracting flight details from web page text.
 extraction_agent = Agent(
-    'openai:gpt-5.2',
-    output_type=list[FlightDetails],
+    model,
+    model_settings={"extra_body": {"enable_thinking": False}},
+    output_type=Union[list[FlightDetails], str],
     system_prompt='Extract all the flight details from the given text.',
 )
 
 
 @search_agent.tool
-async def extract_flights(ctx: RunContext[Deps]) -> list[FlightDetails]:
+async def extract_flights(ctx: RunContext[Deps]) -> Union[list[FlightDetails], str]:
     """Get details of all flights."""
     # we pass the usage to the search agent so requests within this agent are counted
     result = await extraction_agent.run(ctx.deps.web_page_text, usage=ctx.usage)
@@ -112,15 +129,16 @@ class Failed(BaseModel):
 
 # This agent is responsible for extracting the user's seat selection
 seat_preference_agent = Agent[None, SeatPreference | Failed](
-    'openai:gpt-5.2',
-    output_type=SeatPreference | Failed,
+    model,
+    model_settings={"extra_body": {"enable_thinking": False}},
+    output_type=Union[SeatPreference | Failed, str], # type: ignore
     system_prompt=(
         "Extract the user's seat preference. "
         'Seats A and F are window seats. '
         'Row 1 is the front row and has extra leg room. '
         'Rows 14, and 20 also have extra leg room. '
     ),
-)
+) 
 
 
 # in reality this would be downloaded from a booking site,

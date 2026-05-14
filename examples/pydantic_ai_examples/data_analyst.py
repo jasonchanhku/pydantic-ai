@@ -6,6 +6,18 @@ import pandas as pd
 
 from pydantic_ai import Agent, ModelRetry, RunContext
 
+from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.openai import OpenAIProvider
+from dotenv import load_dotenv
+import os
+print(load_dotenv(".env"))
+
+MODEL_NAME = os.getenv("DASHSCOPE_DEPLOYMENT_NAME")
+BASE_URL = os.getenv("DASHSCOPE_BASE_URL")
+API_KEY = os.getenv("DASHSCOPE_API_KEY")
+
+model = OpenAIChatModel("qwen3.6-plus",provider=OpenAIProvider(base_url=BASE_URL, api_key=API_KEY))
+
 
 @dataclass
 class AnalystAgentDeps:
@@ -25,8 +37,7 @@ class AnalystAgentDeps:
         return self.output[ref]
 
 
-analyst_agent = Agent(
-    'openai:gpt-5.2',
+analyst_agent = Agent(model,
     deps_type=AnalystAgentDeps,
     instructions='You are a data analyst and your job is to analyze the data according to the user request.',
 )

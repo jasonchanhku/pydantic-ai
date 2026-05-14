@@ -9,3 +9,13 @@
 Examples of how to use Pydantic AI and what it can do.
 
 For full documentation of these examples and how to run them, see [ai.pydantic.dev/examples/](https://ai.pydantic.dev/examples/).
+
+# Qwen workaround
+
+## `tool_choice`
+https://github.com/pydantic/pydantic-ai/issues/1265
+
+## disable thinking
+https://github.com/pydantic/pydantic-ai/issues/2121
+
+
